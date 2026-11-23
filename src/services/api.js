@@ -23,6 +23,11 @@ const api = axios.create({
  */
 api.interceptors.request.use(
     (config) => {
+        // Skip attaching Bearer token for SSO token redemption
+        if (config.url?.toLowerCase()?.includes("/sso/redeemtoken")) {
+            return config;
+        }
+
         const token = localStorage.getItem(TOKEN_KEY);
         if (token) {
             if (config.headers && typeof config.headers.set === "function") {

@@ -19,6 +19,10 @@ export default function SsoLogin() {
   let rawToken = searchParams.get("token") || searchParams.get("Token") || "";
   rawToken = rawToken.replace(/^["'\s]+|["'\s]+$/g, "").trim();
 
+  // Extract client-id and sso-key with defaults
+  const clientId = searchParams.get("clientId") || searchParams.get("ClientId") || searchParams.get("client_id") || "esbz_6bd16f1509";
+  const ssoKey = searchParams.get("ssoKey") || searchParams.get("SsoKey") || searchParams.get("sso_key") || "sso_ba708b0b429a48fe90ab33258c9793d9";
+
   // Extract redirect target if specified in URL query
   const queryRedirect = searchParams.get("redirect") || searchParams.get("returnUrl");
 
@@ -34,9 +38,20 @@ export default function SsoLogin() {
     const redeemToken = async () => {
       try {
         setStatus("loading");
-        const res = await api.post("/Sso/redeemtoken", {
-          Token: rawToken,
-        });
+        const res = await api.post(
+          "/Sso/redeemtoken",
+          {
+            Token: rawToken,
+          },
+          {
+            headers: {
+              "User-Agent": "Web",
+              "Sso-Key": ssoKey,
+              "Client-Id": clientId,
+              "Content-Type": "application/json",
+            },
+          }
+        );
 
         if (!isMounted) return;
 
@@ -81,7 +96,7 @@ export default function SsoLogin() {
     return () => {
       isMounted = false;
     };
-  }, [rawToken, login, navigate]);
+  }, [rawToken, clientId, ssoKey, login, navigate]);
 
   return (
     <div className="min-h-screen w-full bg-white flex items-center justify-center p-4">

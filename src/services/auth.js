@@ -53,6 +53,28 @@ export const loginUser = async ({ username, password }) => {
 };
 
 /**
+ * Redeem SSO Token
+ * POST /api/Sso/redeemtoken
+ * Headers: User-Agent, Sso-Key, Client-Id, Content-Type
+ * Body: { "Token": "..." }
+ */
+export const redeemSsoToken = async ({ token, clientId = "esbz_6bd16f1509", ssoKey = "sso_ba708b0b429a48fe90ab33258c9793d9" }) => {
+    const response = await api.post(
+        "/Sso/redeemtoken",
+        { Token: token },
+        {
+            headers: {
+                "User-Agent": "Web",
+                "Sso-Key": ssoKey,
+                "Client-Id": clientId,
+                "Content-Type": "application/json",
+            },
+        }
+    );
+    return response.data;
+};
+
+/**
  * Refresh the access token using the stored refresh token.
  * POST /api/Auth/refresh
  */
