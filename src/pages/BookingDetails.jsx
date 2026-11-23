@@ -1890,9 +1890,9 @@ function BookingDetails() {
                   <div className="p-5 space-y-4">
                     {/* Multi-trip Onward/Return Column Header */}
                     {isRoundTripBooking && (
-                      <div className="grid grid-cols-12 gap-1 text-xs font-bold text-slate-500 pb-2 border-b border-slate-100">
-                        <div className="col-span-5">&nbsp;</div>
-                        <div className="col-span-3 text-right text-slate-700 font-bold uppercase tracking-wider" title="Onward Fare">ONWARD</div>
+                      <div className="grid grid-cols-12 gap-1 text-[11px] font-bold text-slate-500 pb-2 border-b border-slate-100 mb-1">
+                        <div className="col-span-4">&nbsp;</div>
+                        <div className="col-span-4 text-right text-slate-700 font-bold uppercase tracking-wider" title="Onward Fare">ONWARD</div>
                         <div className="col-span-4 text-right text-slate-700 font-bold uppercase tracking-wider" title="Return Fare">RETURN</div>
                       </div>
                     )}
@@ -1901,14 +1901,14 @@ function BookingDetails() {
                     <div className="py-1">
                       {isRoundTripBooking ? (
                         <div
-                          className="grid grid-cols-12 gap-1 items-center text-sm px-1 -mx-1 py-0.5 rounded transition-colors hover:bg-slate-100/70"
+                          className="grid grid-cols-12 gap-1 items-center px-1 -mx-1 py-0.5 rounded transition-colors hover:bg-slate-100/70"
                           title={`Base fare — Onward: ₹${Math.ceil(onwardBaseFare + Math.ceil(onwardRoinetMarkup)).toLocaleString("en-IN")} | Return: ₹${Math.ceil(returnBaseFare + Math.ceil(returnRoinetMarkup)).toLocaleString("en-IN")}`}
                         >
-                          <div className="col-span-5 font-semibold text-blue-700 truncate" title="Base fare">Base fare</div>
-                          <div className="col-span-3 text-right font-bold text-slate-800 truncate cursor-help" title={`Onward: ₹${Math.ceil(onwardBaseFare + Math.ceil(onwardRoinetMarkup)).toLocaleString("en-IN")}`}>
+                          <div className="col-span-4 font-semibold text-blue-700 text-xs sm:text-[13px] leading-tight" title="Base fare">Base fare</div>
+                          <div className="col-span-4 text-right font-bold text-slate-800 text-xs sm:text-[13px] whitespace-nowrap tabular-nums tracking-tight cursor-help" title={`Onward: ₹${Math.ceil(onwardBaseFare + Math.ceil(onwardRoinetMarkup)).toLocaleString("en-IN")}`}>
                             ₹{Math.ceil(onwardBaseFare + Math.ceil(onwardRoinetMarkup)).toLocaleString("en-IN")}
                           </div>
-                          <div className="col-span-4 text-right font-bold text-slate-800 truncate cursor-help" title={`Return: ₹${Math.ceil(returnBaseFare + Math.ceil(returnRoinetMarkup)).toLocaleString("en-IN")}`}>
+                          <div className="col-span-4 text-right font-bold text-slate-800 text-xs sm:text-[13px] whitespace-nowrap tabular-nums tracking-tight cursor-help" title={`Return: ₹${Math.ceil(returnBaseFare + Math.ceil(returnRoinetMarkup)).toLocaleString("en-IN")}`}>
                             ₹{Math.ceil(returnBaseFare + Math.ceil(returnRoinetMarkup)).toLocaleString("en-IN")}
                           </div>
                         </div>
@@ -1926,14 +1926,14 @@ function BookingDetails() {
                     <div className="py-1 border-t border-slate-100">
                       {isRoundTripBooking ? (
                         <div
-                          className="grid grid-cols-12 gap-1 items-center text-sm mb-2 px-1 -mx-1 py-0.5 rounded transition-colors hover:bg-slate-100/70"
+                          className="grid grid-cols-12 gap-1 items-center mb-2 px-1 -mx-1 py-0.5 rounded transition-colors hover:bg-slate-100/70"
                           title={`Taxes and fees — Onward: ₹${Math.ceil(onwardTaxesAndFee + Math.ceil(onwardCspMarkup) + onwardTxnFees).toLocaleString("en-IN")} | Return: ₹${Math.ceil(returnTaxesAndFee + Math.ceil(returnCspMarkup) + returnTxnFees).toLocaleString("en-IN")}`}
                         >
-                          <div className="col-span-5 font-semibold text-blue-700 truncate" title="Taxes and fees">Taxes and fees</div>
-                          <div className="col-span-3 text-right font-bold text-slate-800 truncate cursor-help" title={`Onward: ₹${Math.ceil(onwardTaxesAndFee + Math.ceil(onwardCspMarkup) + onwardTxnFees).toLocaleString("en-IN")}`}>
+                          <div className="col-span-4 font-semibold text-blue-700 text-xs sm:text-[13px] leading-tight" title="Taxes and fees">Taxes and fees</div>
+                          <div className="col-span-4 text-right font-bold text-slate-800 text-xs sm:text-[13px] whitespace-nowrap tabular-nums tracking-tight cursor-help" title={`Onward: ₹${Math.ceil(onwardTaxesAndFee + Math.ceil(onwardCspMarkup) + onwardTxnFees).toLocaleString("en-IN")}`}>
                             ₹{Math.ceil(onwardTaxesAndFee + Math.ceil(onwardCspMarkup) + onwardTxnFees).toLocaleString("en-IN")}
                           </div>
-                          <div className="col-span-4 text-right font-bold text-slate-800 truncate cursor-help" title={`Return: ₹${Math.ceil(returnTaxesAndFee + Math.ceil(returnCspMarkup) + returnTxnFees).toLocaleString("en-IN")}`}>
+                          <div className="col-span-4 text-right font-bold text-slate-800 text-xs sm:text-[13px] whitespace-nowrap tabular-nums tracking-tight cursor-help" title={`Return: ₹${Math.ceil(returnTaxesAndFee + Math.ceil(returnCspMarkup) + returnTxnFees).toLocaleString("en-IN")}`}>
                             ₹{Math.ceil(returnTaxesAndFee + Math.ceil(returnCspMarkup) + returnTxnFees).toLocaleString("en-IN")}
                           </div>
                         </div>
@@ -2002,14 +2002,14 @@ function BookingDetails() {
                     <div className="py-2 border-t border-slate-100">
                       {isRoundTripBooking ? (
                         <div
-                          className="grid grid-cols-12 gap-1 items-center text-sm font-semibold px-1 -mx-1 py-0.5 rounded transition-colors hover:bg-slate-100/70"
+                          className="grid grid-cols-12 gap-1 items-center px-1 -mx-1 py-0.5 rounded transition-colors hover:bg-slate-100/70"
                           title={`Sub Total — Onward: ₹${Math.ceil(onwardBaseFare + onwardTaxesAndFee + Math.ceil(onwardRoinetMarkup) + Math.ceil(onwardCspMarkup) + onwardTxnFees).toLocaleString("en-IN")} | Return: ₹${Math.ceil(returnBaseFare + returnTaxesAndFee + Math.ceil(returnRoinetMarkup) + Math.ceil(returnCspMarkup) + returnTxnFees).toLocaleString("en-IN")}`}
                         >
-                          <div className="col-span-5 text-slate-700 truncate" title="Sub Total">Sub Total</div>
-                          <div className="col-span-3 text-right text-slate-800 truncate cursor-help" title={`Onward: ₹${Math.ceil(onwardBaseFare + onwardTaxesAndFee + Math.ceil(onwardRoinetMarkup) + Math.ceil(onwardCspMarkup) + onwardTxnFees).toLocaleString("en-IN")}`}>
+                          <div className="col-span-4 font-semibold text-slate-700 text-xs sm:text-[13px] leading-tight" title="Sub Total">Sub Total</div>
+                          <div className="col-span-4 text-right font-bold text-slate-800 text-xs sm:text-[13px] whitespace-nowrap tabular-nums tracking-tight cursor-help" title={`Onward: ₹${Math.ceil(onwardBaseFare + onwardTaxesAndFee + Math.ceil(onwardRoinetMarkup) + Math.ceil(onwardCspMarkup) + onwardTxnFees).toLocaleString("en-IN")}`}>
                             ₹{Math.ceil(onwardBaseFare + onwardTaxesAndFee + Math.ceil(onwardRoinetMarkup) + Math.ceil(onwardCspMarkup) + onwardTxnFees).toLocaleString("en-IN")}
                           </div>
-                          <div className="col-span-4 text-right text-slate-800 truncate cursor-help" title={`Return: ₹${Math.ceil(returnBaseFare + returnTaxesAndFee + Math.ceil(returnRoinetMarkup) + Math.ceil(returnCspMarkup) + returnTxnFees).toLocaleString("en-IN")}`}>
+                          <div className="col-span-4 text-right font-bold text-slate-800 text-xs sm:text-[13px] whitespace-nowrap tabular-nums tracking-tight cursor-help" title={`Return: ₹${Math.ceil(returnBaseFare + returnTaxesAndFee + Math.ceil(returnRoinetMarkup) + Math.ceil(returnCspMarkup) + returnTxnFees).toLocaleString("en-IN")}`}>
                             ₹{Math.ceil(returnBaseFare + returnTaxesAndFee + Math.ceil(returnRoinetMarkup) + Math.ceil(returnCspMarkup) + returnTxnFees).toLocaleString("en-IN")}
                           </div>
                         </div>

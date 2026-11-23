@@ -32,6 +32,19 @@ export default function CustomFlightCalendar({
   endDate = null,
   className = "",
 }) {
+  const [isSmallScreen, setIsSmallScreen] = useState(false);
+
+  useEffect(() => {
+    const checkScreen = () => {
+      setIsSmallScreen(window.innerWidth < 640);
+    };
+    checkScreen();
+    window.addEventListener("resize", checkScreen);
+    return () => window.removeEventListener("resize", checkScreen);
+  }, []);
+
+  const effectiveMonths = isSmallScreen ? 1 : numberOfMonths;
+
   // Initialize currentMonth to selected date, or startDate, or minDate, or current date
   const [currentMonth, setCurrentMonth] = useState(() => {
     const initial = selected || startDate || minDate || new Date();
@@ -46,14 +59,14 @@ export default function CustomFlightCalendar({
       // Check if targetMonth is already visible in the currently displayed months
       const isVisibleInCurrent = isSameMonth(currentMonth, targetMonth);
       const isVisibleInNext =
-        numberOfMonths > 1 &&
+        effectiveMonths > 1 &&
         isSameMonth(addMonths(currentMonth, 1), targetMonth);
 
       if (!isVisibleInCurrent && !isVisibleInNext) {
         setCurrentMonth(targetMonth);
       }
     }
-  }, [selected, startDate, numberOfMonths]);
+  }, [selected, startDate, effectiveMonths]);
 
   const month1 = currentMonth;
   const month2 = addMonths(currentMonth, 1);
@@ -240,13 +253,13 @@ export default function CustomFlightCalendar({
 
   return (
     <div
-      className={`bg-white p-4 sm:p-5 rounded-2xl shadow-xl border border-gray-100 select-none ${className}`}
+      className={`bg-white p-4 sm:p-5 rounded-2xl shadow-2xl border border-gray-100 select-none ${className}`}
       onClick={(e) => e.stopPropagation()}
     >
-      {numberOfMonths === 1 ? (
+      {effectiveMonths === 1 ? (
         renderMonth(month1, true)
       ) : (
-        <div className="flex flex-col md:flex-row gap-6 sm:gap-8 items-start">
+        <div className="flex flex-col sm:flex-row gap-6 sm:gap-8 items-start">
           {renderMonth(month1, false)}
           {renderMonth(month2, true)}
         </div>

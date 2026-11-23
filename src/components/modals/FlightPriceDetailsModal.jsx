@@ -54,7 +54,7 @@ export default function FlightPriceDetailsModal({ flight, data, onClose }) {
         ],
 
         flexibility: [
-            item.RefundFlag === 0 ? "Non-Refundable ticket" : "Refundable ticket",
+            item.Refundable === false ? "Non-Refundable ticket" : "Refundable ticket",
             "Date change allowed as per airline rules",
         ],
 

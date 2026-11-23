@@ -96,23 +96,26 @@ const ImportantInformation = ({
   tagline = 'SKYVOO — YOUR JOURNEY, OUR PRIORITY.',
 }) => {
   return (
-    <div className="w-full border border-[#ecd2d4] bg-white shadow-xs text-left overflow-hidden important-info">
+    <div
+      className="w-full border border-[#ecd2d4] bg-white shadow-xs text-left overflow-hidden important-info"
+      style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
+    >
       {/* Header Bar */}
-      <div className="bg-[#85161a]/15 text-[#85161a] px-3 py-1.5 flex items-center justify-between border-b border-[#ecd2d4]">
+      <div className="bg-[#85161a]/15 text-[#85161a] px-3 py-1 flex items-center justify-between border-b border-[#ecd2d4]">
         <div className="flex items-center gap-1.5">
           <ShieldCheck className="w-3.5 h-3.5 text-[#85161a] shrink-0" />
-          <h2 className="text-[10px] sm:text-[11px] font-bold tracking-wide uppercase text-[#85161a]">
+          <h2 className="text-[10px] sm:text-[10.5px] font-bold tracking-wide uppercase text-[#85161a]">
             {title}
           </h2>
         </div>
       </div>
 
       {/* Terms Grid (2 columns on medium screens / print) */}
-      <div className="p-2.5 sm:p-3 grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-2 text-left">
+      <div className="p-2 sm:p-2.5 grid grid-cols-1 md:grid-cols-2 gap-x-3 sm:gap-x-4 gap-y-1.5 text-left">
         {terms.map((item, idx) => (
           <div key={idx} className="terms-item flex items-start gap-1.5 text-left">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#85161a] shrink-0 mt-1" />
-            <p className="text-[8px] sm:text-[8.5px] leading-snug text-slate-700">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#85161a] shrink-0 mt-0.5" />
+            <p className="text-[8px] sm:text-[8.5px] leading-tight text-slate-700">
               <strong className="font-semibold text-slate-900">{item.title}: </strong>
               {item.content}
             </p>
@@ -122,8 +125,8 @@ const ImportantInformation = ({
 
       {/* Footer Tagline Strip */}
       {tagline && (
-        <div className="bg-[#85161a]/5 border-t border-[#ecd2d4] py-1 px-3 text-center">
-          <p className="text-[8.5px] sm:text-[9px] font-bold tracking-widest text-[#85161a] uppercase">
+        <div className="bg-[#85161a]/5 border-t border-[#ecd2d4] py-0.5 px-3 text-center">
+          <p className="text-[8px] sm:text-[8.5px] font-bold tracking-widest text-[#85161a] uppercase">
             {tagline}
           </p>
         </div>

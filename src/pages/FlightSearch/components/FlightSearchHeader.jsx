@@ -900,7 +900,7 @@ function FlightSearchHeader() {
                 />
 
                 {departOpen && (
-                  <div className="absolute top-full mb-2 z-50">
+                  <div className="absolute top-full mt-2 left-0 z-50">
                     <CustomFlightCalendar
                       selected={departSelected}
                       startDate={departSelected}
@@ -953,7 +953,7 @@ function FlightSearchHeader() {
                 />
 
                 {returnOpen && (
-                  <div className="absolute top-full -left-15 mb-2 z-50">
+                  <div className="absolute top-full mt-2 right-0 z-50">
                     <CustomFlightCalendar
                       selected={flightSearchInfo.return}
                       startDate={departSelected}

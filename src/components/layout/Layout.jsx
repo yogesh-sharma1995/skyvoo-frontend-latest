@@ -10,7 +10,7 @@ function Layout() {
     const [isModalOpen, setIsModalOpen] = useState(false);
 
     return (
-        <div className="min-h-screen flex flex-col justify-between pt-[52px] sm:pt-[56px] overflow-x-hidden w-full max-w-full">
+        <div className="min-h-screen flex flex-col justify-between pt-[52px] sm:pt-[56px] overflow-x-clip w-full max-w-full">
             {isModalOpen && <SignInModal onClose={() => setIsModalOpen(false)} />}
 
             {/* Fixed Header */}

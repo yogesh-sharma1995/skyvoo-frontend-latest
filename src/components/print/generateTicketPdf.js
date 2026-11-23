@@ -12,7 +12,7 @@ function getElementBreakpoints(container) {
 
   // Focus on atomic rows and cards rather than whole-section wrappers
   const candidates = container.querySelectorAll(
-    'tr, h2, .flight-card, .flight-segment, .ticket-header, .important-info, .ticket-footer, .terms-item'
+    'tr, h2, .flight-card, .flight-segment, .ticket-header, .payment-details, .important-info, .ticket-footer'
   );
 
   candidates.forEach((el) => {
@@ -55,13 +55,13 @@ function computePageSlices(totalHeight, maxPageHeight, breakpoints) {
     let breakY = targetBottom;
 
     if (crossing.length > 0) {
-      // Find the highest top boundary among crossing elements to keep previous content on this page
+      // Find the top boundary among crossing elements to keep the crossing element intact on the next page
       const validCrossingTops = crossing
         .map((bp) => bp.top)
         .filter((t) => t >= currentY + minPageHeight && t < targetBottom);
 
       if (validCrossingTops.length > 0) {
-        breakY = Math.max(...validCrossingTops);
+        breakY = Math.min(...validCrossingTops);
       }
     } else {
       // If no element crosses, break at the bottom of the last element that fits completely
@@ -142,8 +142,8 @@ export async function generateTicketPdfBlob(element) {
   // Max height in CSS pixels corresponding to 1 A4 content page
   const maxPageHeightInPx = Math.round(containerWidth * (contentHeight / contentWidth));
 
-  // 2. If the ticket fits cleanly on 1 page (up to 8% overflow scaled slightly)
-  if (totalHeight <= maxPageHeightInPx * 1.08) {
+  // 2. If the ticket fits cleanly on 1 page (up to 12% overflow scaled slightly so small overages don't split needlessly)
+  if (totalHeight <= maxPageHeightInPx * 1.12) {
     const finalImgHeight = Math.min(contentHeight, (totalHeight / containerWidth) * contentWidth);
     const imgDataUrl = fullCanvas.toDataURL('image/png');
     pdf.addImage(imgDataUrl, 'PNG', margin, margin, contentWidth, finalImgHeight, undefined, 'FAST');

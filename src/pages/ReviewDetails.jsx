@@ -4119,8 +4119,8 @@ const getMealKey = (m) => {
               </div>
 
               {/* Sidebar - Fare Summary */}
-              <div className="hidden lg:block order-2 lg:order-2 lg:col-span-1">
-                <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-4 static lg:sticky lg:top-24">
+              <div className="hidden lg:block order-2 lg:order-2 lg:col-span-1 lg:sticky lg:top-20 lg:self-start">
+                <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-4 sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
 
                   <h2 className="text-xl font-bold mb-4">
                     Fare Summary
@@ -4128,9 +4128,9 @@ const getMealKey = (m) => {
 
                   {/* Multi-trip Onward/Return Column Header */}
                   {isRoundTripReview && (
-                    <div className="grid grid-cols-12 gap-1 text-xs font-bold text-slate-500 pb-2 border-b border-slate-100 mb-1">
-                      <div className="col-span-5">&nbsp;</div>
-                      <div className="col-span-3 text-right text-slate-700 font-bold uppercase tracking-wider" title="Onward Fare">ONWARD</div>
+                    <div className="grid grid-cols-12 gap-1 text-[11px] font-bold text-slate-500 pb-2 border-b border-slate-100 mb-1">
+                      <div className="col-span-4">&nbsp;</div>
+                      <div className="col-span-4 text-right text-slate-700 font-bold uppercase tracking-wider" title="Onward Fare">ONWARD</div>
                       <div className="col-span-4 text-right text-slate-700 font-bold uppercase tracking-wider" title="Return Fare">RETURN</div>
                     </div>
                   )}
@@ -4549,23 +4549,23 @@ const FareRow = ({
   if (isRoundTrip) {
     return (
       <div
-        className={`grid grid-cols-12 gap-1 items-center px-1 -mx-1 py-0.5 rounded transition-colors hover:bg-slate-100/70 group ${isHeader ? "font-semibold" : "text-xs sm:text-sm"}`}
+        className="grid grid-cols-12 gap-1 items-center px-1 -mx-1 py-0.5 rounded transition-colors hover:bg-slate-100/70 group"
         title={`${label} — Onward: ${formattedOnward} | Return: ${formattedReturn}`}
       >
-        <div className="col-span-5 flex items-center gap-1.5 min-w-0" title={label}>
+        <div className="col-span-4 flex items-center gap-1 min-w-0" title={label}>
           {showIcon && <CirclePlus className="w-3.5 h-3.5 text-slate-400 shrink-0" />}
-          <span className={`truncate ${isHeader ? "text-blue-700 font-semibold text-sm" : "text-slate-600"}`}>
+          <span className={`leading-tight ${isHeader ? "text-blue-700 font-semibold text-xs sm:text-[13px]" : "text-slate-600 text-[11px] sm:text-xs"}`}>
             {label}
           </span>
         </div>
         <div
-          className={`col-span-3 text-right truncate cursor-help ${isBold ? "font-bold text-slate-800" : "font-medium text-slate-700"}`}
+          className={`col-span-4 text-right whitespace-nowrap tabular-nums tracking-tight cursor-help ${isBold ? "font-bold text-slate-800 text-xs sm:text-[13px]" : "font-medium text-slate-700 text-[11px] sm:text-xs"}`}
           title={`Onward: ${formattedOnward}`}
         >
           {formattedOnward}
         </div>
         <div
-          className={`col-span-4 text-right truncate cursor-help ${isBold ? "font-bold text-slate-800" : "font-medium text-slate-700"}`}
+          className={`col-span-4 text-right whitespace-nowrap tabular-nums tracking-tight cursor-help ${isBold ? "font-bold text-slate-800 text-xs sm:text-[13px]" : "font-medium text-slate-700 text-[11px] sm:text-xs"}`}
           title={`Return: ${formattedReturn}`}
         >
           {formattedReturn}

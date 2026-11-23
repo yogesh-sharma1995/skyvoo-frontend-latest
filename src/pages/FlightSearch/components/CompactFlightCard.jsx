@@ -122,7 +122,9 @@ function CompactFlightCard({ flight, label, isDetailsOpen, onToggleDetails, isSe
                                     <div className="text-[6px] sm:text-[8px] text-gray-600 leading-tight mt-[2px] max-w-[52px] sm:max-w-[68px] truncate">
                                         {depCity}
                                     </div>
+
                                 </div>
+
 
                                 {/* Duration line */}
                                 <div className="flex flex-col items-center flex-1 px-1 min-w-0">
@@ -135,6 +137,7 @@ function CompactFlightCard({ flight, label, isDetailsOpen, onToggleDetails, isSe
                                     </span>
                                 </div>
 
+
                                 {/* Arrival */}
                                 <div className="text-center flex-shrink-0">
                                     <div className="text-[12px] sm:text-[15px] md:text-base font-bold leading-none">
@@ -144,6 +147,7 @@ function CompactFlightCard({ flight, label, isDetailsOpen, onToggleDetails, isSe
                                         {arrCity}
                                     </div>
                                 </div>
+
                             </div>
                         );
                     })()}

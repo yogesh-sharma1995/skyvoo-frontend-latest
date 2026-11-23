@@ -9,7 +9,13 @@ const PassengerDetails = ({
   flightNo = '',
   trips = null,
 }) => {
-  const isMulti = isRoundTrip || (Array.isArray(trips) && trips.length > 1);
+  // Dynamically determine if return flight details should be shown:
+  // Must be a multi-trip booking AND have a valid return trip/flight number or valid return seat data
+  const hasReturnTrip = Boolean(
+    (Array.isArray(trips) && trips.length > 1 && trips[1]?.segments?.length > 0) ||
+    (isRoundTrip && (returnFlightNo || (passengers && passengers.some(p => p.returnSeats && p.returnSeats !== '—'))))
+  );
+  const isMulti = hasReturnTrip;
 
   // Fallback normalization if legacy trips prop is passed
   const normalizedPassengers = passengers && passengers.length > 0
@@ -191,11 +197,18 @@ const PassengerDetails = ({
                         </div>
                       </div>
                     ) : (
-                      p.meal && p.meal !== '—' && p.meal !== 'N/A' ? (
-                        <span className="font-medium text-slate-800">{p.meal}</span>
-                      ) : (
-                        <span className="text-slate-400">—</span>
-                      )
+                      (() => {
+                        const m = (p.meal && p.meal !== '—' && p.meal !== 'N/A')
+                          ? p.meal
+                          : (p.departureMeal && p.departureMeal !== '—' && p.departureMeal !== 'N/A'
+                              ? p.departureMeal
+                              : (p.returnMeal && p.returnMeal !== '—' && p.returnMeal !== 'N/A' ? p.returnMeal : '—'));
+                        return m && m !== '—' ? (
+                          <span className="font-medium text-slate-800">{m}</span>
+                        ) : (
+                          <span className="text-slate-400">—</span>
+                        );
+                      })()
                     )}
                   </td>
 
@@ -217,7 +230,7 @@ const PassengerDetails = ({
                         </div>
                       </div>
                     ) : (
-                      renderBaggageBlock(p.baggage)
+                      renderBaggageBlock(p.baggage || p.departureBaggage || p.returnBaggage)
                     )}
                   </td>
 
@@ -233,7 +246,13 @@ const PassengerDetails = ({
                     </>
                   ) : (
                     <td className="py-2 px-2 text-center break-words leading-tight">
-                      {formatSeatCell(p.seats || p.outboundSeats)}
+                      {formatSeatCell(
+                        p.seats && p.seats !== '—'
+                          ? p.seats
+                          : (p.outboundSeats && p.outboundSeats !== '—'
+                              ? p.outboundSeats
+                              : (p.returnSeats && p.returnSeats !== '—' ? p.returnSeats : '—'))
+                      )}
                     </td>
                   )}
                 </tr>

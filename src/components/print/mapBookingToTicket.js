@@ -563,20 +563,46 @@ export function mapBookingDetailToTicket(bookingData, loggedInUser = null, print
 
   // ─── 2. Passenger Details ───────────────────────────────────────────────────
   const segList0 = tripInfos[0]?.SegmentList || [];
-  const hasReturnSegment = segList0.some((s) => {
-    return s.isRs === true || s.isRs === 'true' || s.isRs === 1 || s.IsRs === true || s.IsRs === 'true' ||
-      s.isReturn === true || s.isReturn === 'true' || s.IsReturn === true || s.IsReturn === 'true' ||
-      s.tripId === 1 || s.TripId === 1 || s.Trip_Id === 1 || s.sN === 1 || s.SN === 1;
-  });
-  const hasSpecialRoundTrip = tripInfos.length === 1 && hasReturnSegment;
+
+  const isSegmentReturn = (s) => {
+    if (!s) return false;
+    // Explicit return boolean or string flags
+    if (
+      s.isRs === true || s.isRs === 'true' || s.isRs === 1 ||
+      s.IsRs === true || s.IsRs === 'true' || s.IsRs === 1 ||
+      s.isReturn === true || s.isReturn === 'true' || s.isReturn === 1 ||
+      s.IsReturn === true || s.IsReturn === 'true' || s.IsReturn === 1
+    ) {
+      return true;
+    }
+    // Only check tripId if segList0 contains different tripIds (both 0 and 1)
+    const hasTrip0 = segList0.some((seg) => seg.tripId === 0 || seg.TripId === 0 || seg.Trip_Id === 0);
+    if (hasTrip0 && (s.tripId === 1 || s.TripId === 1 || s.Trip_Id === 1)) {
+      return true;
+    }
+    return false;
+  };
+
+  // Special round trip only possible if printTicketType is 'All' or not specified, exactly 1 tripInfo, and AT LEAST 2 segments
+  const canCheckSpecialRoundTrip = (printTicketType === 'All' || !printTicketType) &&
+    tripInfos.length === 1 &&
+    segList0.length >= 2;
+
+  const candidateOnwardSegments = canCheckSpecialRoundTrip
+    ? segList0.filter(s => !isSegmentReturn(s))
+    : segList0;
+  const candidateReturnSegments = canCheckSpecialRoundTrip
+    ? segList0.filter(s => isSegmentReturn(s))
+    : [];
+
+  const hasSpecialRoundTrip = canCheckSpecialRoundTrip &&
+    candidateOnwardSegments.length > 0 &&
+    candidateReturnSegments.length > 0;
+
   const isMultiTrip = tripInfos.length > 1 || hasSpecialRoundTrip;
 
-  const specialOnwardSegments = hasSpecialRoundTrip
-    ? segList0.filter(s => !(s.isRs === true || s.isRs === 'true' || s.isRs === 1 || s.IsRs === true || s.IsRs === 'true' || s.isReturn === true || s.isReturn === 'true' || s.IsReturn === true || s.IsReturn === 'true' || s.tripId === 1 || s.TripId === 1 || s.Trip_Id === 1 || s.sN === 1 || s.SN === 1))
-    : segList0;
-  const specialReturnSegments = hasSpecialRoundTrip
-    ? segList0.filter(s => (s.isRs === true || s.isRs === 'true' || s.isRs === 1 || s.IsRs === true || s.IsRs === 'true' || s.isReturn === true || s.isReturn === 'true' || s.IsReturn === true || s.IsReturn === 'true' || s.tripId === 1 || s.TripId === 1 || s.Trip_Id === 1 || s.sN === 1 || s.SN === 1))
-    : [];
+  const specialOnwardSegments = hasSpecialRoundTrip ? candidateOnwardSegments : segList0;
+  const specialReturnSegments = hasSpecialRoundTrip ? candidateReturnSegments : [];
 
   const departureTrip = tripInfos[0]
     ? (hasSpecialRoundTrip ? { ...tripInfos[0], SegmentList: specialOnwardSegments, title: 'Departure Flight' } : tripInfos[0])
@@ -1587,57 +1613,221 @@ export function mapBookingDetailToTicket(bookingData, loggedInUser = null, print
     groupedAncillaries,
   };
 
-  // ─── 5. Payment Details ─────────────────────────────────────────────────────
+  // ─── 5. Payment Details (Fare Summary) ──────────────────────────────────────
   const fareDetail = airInfo?.TotalPriceInfo?.TotalFareDetail || airInfo?.TotalFareDetail;
   const fC = fareDetail?.fC;
   const afC = fareDetail?.afC;
   const ssrpObj = afC?.SSRP;
 
+  // Markups, Transaction Fee & Commission
+  const retailerMarkup = Number(detail?.RetailerMarkup ?? tripInfos[0]?.RetailerMarkup ?? 0);
+  const skyvooMarkup = Number(detail?.SkyvooMarkup ?? tripInfos[0]?.SkyvooMarkup ?? 0);
+  const transactionFee = Number(detail?.TransactionFee ?? 0);
+  const commission = Number(detail?.Commission ?? 0);
+
+  // Raw Base Fare & Taxes
+  const rawBaseFare = Number(fC?.BF ?? 0);
+  const rawTaxes = Number(fC?.TAF ?? 0);
+  const totalAmountToBePay = rawBaseFare + rawTaxes;
+
+  // Base Fare = Math.ceil(rawBaseFare + Math.ceil(skyvooMarkup))
+  const baseFare = Math.ceil(rawBaseFare + Math.ceil(skyvooMarkup));
+
+  // Taxes and fees = Math.ceil(rawTaxes + Math.ceil(retailerMarkup) + transactionFee)
+  const taxes = Math.ceil(rawTaxes + Math.ceil(retailerMarkup) + transactionFee);
+
+  // Tax breakdown
+  const fuelSurcharge = Number(afC?.TAF?.YQ ?? 0);
+  const gst = Number(afC?.TAF?.AGST ?? 0);
+  const otherTaxes = Number(afC?.TAF?.OT ?? 0);
+  const managementFee = Number(afC?.TAF?.MF ?? 0);
+  const managementFeeTax = Number(afC?.TAF?.MFT ?? 0);
+  const carrierMiscFee = Number(afC?.TAF?.YR ?? 0);
+
   // Calculate Baggage, Meal, Seat SSR total
   let seatTotal = (ssrpObj && typeof ssrpObj === 'object') ? Number(ssrpObj?.SP ?? 0) : 0;
   let baggageTotal = (ssrpObj && typeof ssrpObj === 'object') ? Number(ssrpObj?.BP ?? 0) : 0;
   let mealTotal = (ssrpObj && typeof ssrpObj === 'object') ? Number(ssrpObj?.MP ?? 0) : 0;
-  let ssrAmount = Number(fC?.SSRP ?? (seatTotal + baggageTotal + mealTotal)) || 0;
+  let totalBaggageMealSeatAmount = Number(fC?.SSRP ?? (seatTotal + baggageTotal + mealTotal)) || 0;
 
-  if (ssrAmount === 0) {
+  if (totalBaggageMealSeatAmount === 0) {
     bookingTravellers.forEach((trav) => {
-      if (trav.ssrSeatInfos) {
-        Object.values(trav.ssrSeatInfos).forEach((s) => {
+      const sInfos = trav.ssrSeatInfos || trav.SSRSeatInfos;
+      if (sInfos && typeof sInfos === 'object') {
+        Object.values(sInfos).forEach((s) => {
           const amt = Number(s?.Amount || s?.price || 0);
-          ssrAmount += amt;
+          totalBaggageMealSeatAmount += amt;
+          seatTotal += amt;
         });
       }
-      if (trav.ssrBaggageInfos) {
-        Object.values(trav.ssrBaggageInfos).forEach((b) => {
+      const bInfos = trav.ssrBaggageInfos || trav.SSRBaggageInfos;
+      if (bInfos && typeof bInfos === 'object') {
+        Object.values(bInfos).forEach((b) => {
           const amt = Number(b?.Amount || b?.price || 0);
-          ssrAmount += amt;
+          totalBaggageMealSeatAmount += amt;
+          baggageTotal += amt;
         });
       }
-      if (trav.ssrMealInfos) {
-        Object.values(trav.ssrMealInfos).forEach((m) => {
+      const mInfos = trav.ssrMealInfos || trav.SSRMealInfos;
+      if (mInfos && typeof mInfos === 'object') {
+        Object.values(mInfos).forEach((m) => {
           const amt = Number(m?.Amount || m?.price || 0);
-          ssrAmount += amt;
+          totalBaggageMealSeatAmount += amt;
+          mealTotal += amt;
         });
       }
     });
   }
 
-  const retailerMarkup = Number(detail?.RetailerMarkup || tripInfos[0]?.RetailerMarkup || 0);
-  const skyvooMarkup = Number(detail?.SkyvooMarkup || tripInfos[0]?.SkyvooMarkup || 0);
-  const transactionFee = Number(detail?.TransactionFee || 0);
+  // Multi-trip / Round trip breakdown
+  const isRoundTripBooking = (printTicketType === 'All' || !printTicketType) && (tripInfos?.length ?? 0) > 1;
+  const onwardTripInfo = tripInfos?.[0];
+  const returnTripInfo = isRoundTripBooking ? tripInfos?.[1] : null;
 
-  const rawBaseFare = Number(fC?.BF || 0);
-  const rawTaxes = Number(fC?.TAF || 0);
+  const getTripBreakdown = (trip) => {
+    if (!trip) return null;
+    const tfd = trip.TotalFareDetail || trip.totalFareDetail || trip.TotalPriceInfo?.TotalFareDetail;
+    const tpl = trip.TotalPriceList || trip.totalPriceList;
+    const tplItem = Array.isArray(tpl) ? tpl[0] : tpl;
+    const fd = tplItem?.fd || trip.fd;
+    const adultFd = fd?.ADULT || fd?.Adult || fd;
+    const fCData = tfd?.fC || trip.fC || adultFd?.fC || tplItem?.fC || trip.TotalPriceInfo?.fC;
+    const afCData = tfd?.afC || trip.afC || adultFd?.afC || tplItem?.afC || trip.TotalPriceInfo?.afC;
 
-  const baseFare = Math.ceil(rawBaseFare + Math.ceil(skyvooMarkup));
-  const taxes = Math.ceil(rawTaxes + Math.ceil(retailerMarkup) + transactionFee);
-  const totalPaid = baseFare + taxes + Math.ceil(ssrAmount);
+    const rawBf = Number(fCData?.BF || fCData?.bf || 0);
+    const rawTaf = Number(fCData?.TAF || fCData?.taf || 0);
+
+    const tafAfC = afCData?.TAF || afCData?.taf || {};
+    const gstVal = Number(tafAfC?.AGST || tafAfC?.agst || 0);
+    const mfVal = Number(tafAfC?.MF || tafAfC?.mf || 0);
+    const mftVal = Number(tafAfC?.MFT || tafAfC?.mft || 0);
+    const otVal = Number(tafAfC?.OT || tafAfC?.ot || 0);
+    const yqVal = Number(tafAfC?.YQ || tafAfC?.yq || 0);
+    const yrVal = Number(tafAfC?.YR || tafAfC?.yr || 0);
+
+    const rMarkup = Number(trip.RetailerMarkup || trip.retailerMarkup || trip.CspMarkup || trip.cspMarkup || 0);
+    const sMarkup = Number(trip.SkyvooMarkup || trip.skyvooMarkup || trip.RoinetMarkup || trip.roinetMarkup || 0);
+    const tFee = Number(trip.TransactionFee || trip.transactionFee || trip.TxnFees || trip.txnFees || 0);
+
+    return {
+      rawBf,
+      rawTaf,
+      gstVal,
+      mfVal,
+      mftVal,
+      otVal,
+      yqVal,
+      yrVal,
+      rMarkup,
+      sMarkup,
+      tFee,
+    };
+  };
+
+  const onwardData = getTripBreakdown(onwardTripInfo);
+  const returnData = getTripBreakdown(returnTripInfo);
+
+  const hasTripSplit = isRoundTripBooking && (
+    (Number(onwardData?.rawBf) > 0 || Number(returnData?.rawBf) > 0) ||
+    (Number(onwardData?.rawTaf) > 0 || Number(returnData?.rawTaf) > 0)
+  );
+
+  const onwardBaseFare = hasTripSplit ? (onwardData?.rawBf || 0) : (isRoundTripBooking ? Math.floor(rawBaseFare / 2) : rawBaseFare);
+  const returnBaseFare = hasTripSplit ? (returnData?.rawBf || 0) : (isRoundTripBooking ? (rawBaseFare - Math.floor(rawBaseFare / 2)) : 0);
+
+  const onwardRoinetMarkup = (Number(onwardData?.sMarkup) > 0 || Number(returnData?.sMarkup) > 0)
+    ? (onwardData?.sMarkup || 0)
+    : (isRoundTripBooking ? Math.floor(skyvooMarkup / 2) : skyvooMarkup);
+  const returnRoinetMarkup = (Number(onwardData?.sMarkup) > 0 || Number(returnData?.sMarkup) > 0)
+    ? (returnData?.sMarkup || 0)
+    : (isRoundTripBooking ? (skyvooMarkup - Math.floor(skyvooMarkup / 2)) : 0);
+
+  const onwardCspMarkup = (Number(onwardData?.rMarkup) > 0 || Number(returnData?.rMarkup) > 0)
+    ? (onwardData?.rMarkup || 0)
+    : (isRoundTripBooking ? Math.floor(retailerMarkup / 2) : retailerMarkup);
+  const returnCspMarkup = (Number(onwardData?.rMarkup) > 0 || Number(returnData?.rMarkup) > 0)
+    ? (returnData?.rMarkup || 0)
+    : (isRoundTripBooking ? (retailerMarkup - Math.floor(retailerMarkup / 2)) : 0);
+
+  const onwardTxnFees = (Number(onwardData?.tFee) > 0 || Number(returnData?.tFee) > 0)
+    ? (onwardData?.tFee || 0)
+    : (isRoundTripBooking ? Math.floor(transactionFee / 2) : transactionFee);
+  const returnTxnFees = (Number(onwardData?.tFee) > 0 || Number(returnData?.tFee) > 0)
+    ? (returnData?.tFee || 0)
+    : (isRoundTripBooking ? (transactionFee - Math.floor(transactionFee / 2)) : 0);
+
+  const onwardTaxesAndFee = hasTripSplit ? (onwardData?.rawTaf || 0) : (isRoundTripBooking ? Math.floor(rawTaxes / 2) : rawTaxes);
+  const returnTaxesAndFee = hasTripSplit ? (returnData?.rawTaf || 0) : (isRoundTripBooking ? (rawTaxes - Math.floor(rawTaxes / 2)) : 0);
+
+  const onwardAirlineGst = (Number(onwardData?.gstVal) > 0 || Number(returnData?.gstVal) > 0) ? (onwardData?.gstVal || 0) : (isRoundTripBooking ? Math.floor(gst / 2) : gst);
+  const returnAirlineGst = (Number(onwardData?.gstVal) > 0 || Number(returnData?.gstVal) > 0) ? (returnData?.gstVal || 0) : (isRoundTripBooking ? (gst - Math.floor(gst / 2)) : 0);
+
+  const onwardManagementFee = (Number(onwardData?.mfVal) > 0 || Number(returnData?.mfVal) > 0) ? (onwardData?.mfVal || 0) : (isRoundTripBooking ? Math.floor(managementFee / 2) : managementFee);
+  const returnManagementFee = (Number(onwardData?.mfVal) > 0 || Number(returnData?.mfVal) > 0) ? (returnData?.mfVal || 0) : (isRoundTripBooking ? (managementFee - Math.floor(managementFee / 2)) : 0);
+
+  const onwardManagementFeeTax = (Number(onwardData?.mftVal) > 0 || Number(returnData?.mftVal) > 0) ? (onwardData?.mftVal || 0) : (isRoundTripBooking ? Math.floor(managementFeeTax / 2) : managementFeeTax);
+  const returnManagementFeeTax = (Number(onwardData?.mftVal) > 0 || Number(returnData?.mftVal) > 0) ? (returnData?.mftVal || 0) : (isRoundTripBooking ? (managementFeeTax - Math.floor(managementFeeTax / 2)) : 0);
+
+  const onwardOtherTaxes = (Number(onwardData?.otVal) > 0 || Number(returnData?.otVal) > 0) ? (onwardData?.otVal || 0) : (isRoundTripBooking ? Math.floor(otherTaxes / 2) : otherTaxes);
+  const returnOtherTaxes = (Number(onwardData?.otVal) > 0 || Number(returnData?.otVal) > 0) ? (returnData?.otVal || 0) : (isRoundTripBooking ? (otherTaxes - Math.floor(otherTaxes / 2)) : 0);
+
+  const onwardYQ = (Number(onwardData?.yqVal) > 0 || Number(returnData?.yqVal) > 0) ? (onwardData?.yqVal || 0) : (isRoundTripBooking ? Math.floor(fuelSurcharge / 2) : fuelSurcharge);
+  const returnYQ = (Number(onwardData?.yqVal) > 0 || Number(returnData?.yqVal) > 0) ? (returnData?.yqVal || 0) : (isRoundTripBooking ? (fuelSurcharge - Math.floor(fuelSurcharge / 2)) : 0);
+
+  const onwardYR = (Number(onwardData?.yrVal) > 0 || Number(returnData?.yrVal) > 0) ? (onwardData?.yrVal || 0) : (isRoundTripBooking ? Math.floor(carrierMiscFee / 2) : carrierMiscFee);
+  const returnYR = (Number(onwardData?.yrVal) > 0 || Number(returnData?.yrVal) > 0) ? (returnData?.yrVal || 0) : (isRoundTripBooking ? (carrierMiscFee - Math.floor(carrierMiscFee / 2)) : 0);
+
+  // Sub Total
+  const subTotal = baseFare + taxes;
+
+  // Amount to Pay
+  const amountToPay = Math.ceil(totalAmountToBePay + retailerMarkup + Math.ceil(skyvooMarkup) + transactionFee + totalBaggageMealSeatAmount);
+
+  // Convenience Fee
+  const convenienceFee = Math.ceil(retailerMarkup);
+
+  // Net Price
+  const netPrice = Math.ceil((totalAmountToBePay + Math.ceil(skyvooMarkup) + transactionFee + totalBaggageMealSeatAmount) - Math.ceil(commission));
 
   const paymentProps = {
+    // Legacy string format fallback
     fare: `₹ ${(Number(baseFare) || 0).toFixed(2)}`,
     taxesAndFees: `₹ ${(Number(taxes) || 0).toFixed(2)}`,
-    convenienceFee: `₹ ${(Number(ssrAmount) || 0).toFixed(2)}`,
-    totalAmount: `₹ ${(Number(totalPaid) || 0).toFixed(2)}`,
+    convenienceFee: `₹ ${(Number(convenienceFee) || 0).toFixed(2)}`,
+    totalAmount: `₹ ${(Number(amountToPay) || 0).toFixed(2)}`,
+
+    // Rich Fare Summary props matching BookingDetails
+    isRoundTripBooking,
+    amountToPay,
+    convenienceFee,
+    netPrice,
+    commission,
+    baseFare,
+    taxes,
+    subTotal,
+
+    onwardBaseFareFormatted: Math.ceil(onwardBaseFare + Math.ceil(onwardRoinetMarkup)),
+    returnBaseFareFormatted: Math.ceil(returnBaseFare + Math.ceil(returnRoinetMarkup)),
+
+    onwardTaxesAndFeeFormatted: Math.ceil(onwardTaxesAndFee + Math.ceil(onwardCspMarkup) + onwardTxnFees),
+    returnTaxesAndFeeFormatted: Math.ceil(returnTaxesAndFee + Math.ceil(returnCspMarkup) + returnTxnFees),
+
+    onwardSubTotalFormatted: Math.ceil(onwardBaseFare + onwardTaxesAndFee + Math.ceil(onwardRoinetMarkup) + Math.ceil(onwardCspMarkup) + onwardTxnFees),
+    returnSubTotalFormatted: Math.ceil(returnBaseFare + returnTaxesAndFee + Math.ceil(returnRoinetMarkup) + Math.ceil(returnCspMarkup) + returnTxnFees),
+
+    // Tax breakdown
+    airlineGst: Math.ceil(isRoundTripBooking ? (onwardAirlineGst + returnAirlineGst) : gst),
+    managementFee: Math.ceil(isRoundTripBooking ? (onwardManagementFee + returnManagementFee) : managementFee),
+    managementFeeTax: Math.ceil(isRoundTripBooking ? (onwardManagementFeeTax + returnManagementFeeTax) : managementFeeTax),
+    otherTaxes: Math.ceil((isRoundTripBooking ? (onwardOtherTaxes + returnOtherTaxes) : otherTaxes) + Math.ceil(retailerMarkup) + transactionFee),
+    fuelSurcharge: Math.ceil(isRoundTripBooking ? (onwardYQ + returnYQ) : fuelSurcharge),
+    carrierMiscFee: Math.ceil(isRoundTripBooking ? (onwardYR + returnYR) : carrierMiscFee),
+
+    // SSR totals
+    totalBaggageMealSeatAmount,
+    baggageTotal,
+    mealTotal,
+    seatTotal,
   };
 
   // ─── 6. Footer Props (No agent info in footer as requested) ──────────────────

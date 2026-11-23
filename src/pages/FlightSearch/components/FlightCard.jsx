@@ -264,8 +264,11 @@ function FlightCard({ flight, isSelected, isCompared, onToggleDetails, onToggleC
                                     <div className="font-medium text-[8px] xs:text-[10px] sm:text-xs text-gray-500 whitespace-nowrap">
                                         {flight.AirlineCodeAndId}
                                     </div>
+
                                 </div>
+
                             </div>
+
 
                             {/* 2. Schedule & Route */}
                             <div className="flex items-center justify-center gap-2.5 xs:gap-5 sm:gap-7 md:gap-9 flex-1 min-w-0">
@@ -309,6 +312,7 @@ function FlightCard({ flight, isSelected, isCompared, onToggleDetails, onToggleC
                                 </div>
                             </div>
 
+
                             {/* 3. Price and VIEW PRICES Action */}
                             <div className="flex flex-col items-end justify-center shrink-0 pl-1">
                                 <div className="flex items-center justify-end gap-2.5 sm:gap-4 shrink-0">
@@ -345,12 +349,16 @@ function FlightCard({ flight, isSelected, isCompared, onToggleDetails, onToggleC
                                     );
                                 })()}
                             </div>
+
                         </div>
+
                     );
                 })()}
 
+
                 {/* ---- Mid Bottom Row ---- */}
                 <div className="flex flex-row md:items-center justify-between  text-[10px] xs:text-xs sm:text-sm font-medium gap-2">
+
                     {isCompared ? (
                         <div
                             className="ml-2 pr-3 cursor-pointer flex items-center px-3 py-1 rounded hover:bg-red-200 transition-colors duration-300 ease-in-out"
@@ -384,6 +392,8 @@ function FlightCard({ flight, isSelected, isCompared, onToggleDetails, onToggleC
                         </div>
 
                     )}
+
+
                     <div className="mr-2 xs:mr-5 relative rounded-full flex flex-row justify-center items-center">
                         <div
                             className="absolute top-1/2 left-0 w-full h-[65%] md:h-full -translate-y-1/2 rounded-l-full"

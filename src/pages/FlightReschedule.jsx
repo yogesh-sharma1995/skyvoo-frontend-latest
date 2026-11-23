@@ -210,7 +210,7 @@ export default function Reschedule() {
                                 </div>
 
                                 {isDepartPickerOpen && selectedDay && (
-                                    <div className="absolute top-full mb-2 z-50">
+                                    <div className="absolute top-full mt-2 left-0 z-50">
                                         <CustomFlightCalendar
                                             selected={selectedDay}
                                             onSelect={(day) => {

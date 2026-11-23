@@ -83,7 +83,7 @@ const ETicket = forwardRef(({
       <div
         ref={ref}
         id="skyvoo-eticket"
-        className={`w-full max-w-[820px] bg-white rounded-none shadow-xl p-3.5 sm:p-4 space-y-2.5 sm:space-y-3 text-slate-800 text-left print:shadow-none print:p-3 print:m-0 print:w-full print:max-w-none print:rounded-none print:space-y-2.5 ${className}`}
+        className={`w-full max-w-[820px] bg-white rounded-none shadow-xl p-3 sm:p-3.5 space-y-2 sm:space-y-2.5 text-slate-800 text-left print:shadow-none print:p-2.5 print:m-0 print:w-full print:max-w-none print:rounded-none print:space-y-2 ${className}`}
         style={{
           WebkitPrintColorAdjust: 'exact',
           printColorAdjust: 'exact',

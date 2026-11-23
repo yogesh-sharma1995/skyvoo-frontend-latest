@@ -58,19 +58,21 @@ export default function Home() {
         {/* Booking Section */}
         <div
           id="booking-section"
-          className="relative transition-all overflow-hidden"
+          className="relative transition-all overflow-visible"
         >
           {/* High-res background overlay with smooth top and bottom merge */}
-          <div
-            className="absolute inset-0 bg-cover bg-center sm:bg-right bg-no-repeat pointer-events-none opacity-[0.38]"
-            style={{
-              backgroundImage: `url(${BookingFlightSectionBg})`,
-              maskImage: 'linear-gradient(to bottom, transparent 0%, black 12%, black 88%, transparent 100%)',
-              WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 12%, black 88%, transparent 100%)'
-            }}
-          />
+          <div className="absolute inset-0 overflow-hidden pointer-events-none">
+            <div
+              className="w-full h-full bg-cover bg-center sm:bg-right bg-no-repeat opacity-[0.38]"
+              style={{
+                backgroundImage: `url(${BookingFlightSectionBg})`,
+                maskImage: 'linear-gradient(to bottom, transparent 0%, black 12%, black 88%, transparent 100%)',
+                WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 12%, black 88%, transparent 100%)'
+              }}
+            />
+          </div>
 
-          <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
+          <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-32 sm:pb-40">
             <div className="mb-6 sm:mb-8 text-start">
               <h4 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 tracking-tight">
                 Start Booking Your Flight Now

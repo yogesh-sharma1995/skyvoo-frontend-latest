@@ -850,7 +850,7 @@ function BookingForm() {
                             />
 
                             {departOpen && (
-                                <div className="absolute scale-[0.90] bottom-15 -left-10 mb-2 z-50">
+                                <div className="absolute top-full mt-2 left-0 sm:-left-12 z-50 origin-top-left scale-[0.90] sm:scale-100">
                                     <CustomFlightCalendar
                                         selected={departSelected}
                                         startDate={departSelected}
@@ -887,7 +887,7 @@ function BookingForm() {
                             />
 
                             {returnOpen && (
-                                <div className="absolute scale-[0.90] bottom-15 -left-10 mb-2 z-50">
+                                <div className="absolute top-full mt-2 right-0 sm:-right-8 z-50 origin-top-right scale-[0.90] sm:scale-100">
                                     <CustomFlightCalendar
                                         selected={flightSearchInfo.return}
                                         startDate={departSelected}
@@ -923,7 +923,7 @@ function BookingForm() {
 
                             {showTravellerBox && (
                                 <div
-                                    className="absolute bottom-15 right-0 z-50 mt-2 w-[45rem] bg-white rounded-md shadow-lg px-6 py-5 space-y-6 text-black"
+                                    className="absolute top-full mt-2 right-0 z-50 w-[45rem] max-w-[90vw] bg-white rounded-md shadow-lg px-6 py-5 space-y-6 text-black"
                                 >
                                     {/* Adults */}
                                     <div className="flex flex-col">
@@ -998,13 +998,12 @@ function BookingForm() {
                                                                 key={i}
                                                                 onClick={() => !isInfantDisabled && handleInfantsChange(i)}
                                                                 title={isInfantDisabled ? "Number of infants cannot exceed number of adults" : undefined}
-                                                                className={`px-3 py-2 text-sm border-r last:border-r-0 transition-colors ${
-                                                                    isSelected
-                                                                        ? 'bg-[#78080B] text-white font-medium'
-                                                                        : isInfantDisabled
+                                                                className={`px-3 py-2 text-sm border-r last:border-r-0 transition-colors ${isSelected
+                                                                    ? 'bg-[#78080B] text-white font-medium'
+                                                                    : isInfantDisabled
                                                                         ? 'opacity-30 cursor-not-allowed bg-gray-100 text-gray-400 select-none'
                                                                         : 'cursor-pointer hover:bg-gray-100'
-                                                                }`}
+                                                                    }`}
                                                             >
                                                                 {i}
                                                             </div>
@@ -1018,13 +1017,12 @@ function BookingForm() {
                                                         <div
                                                             onClick={() => !isMoreThan6Disabled && handleInfantsChange('>6')}
                                                             title={isMoreThan6Disabled ? "Number of infants cannot exceed number of adults" : undefined}
-                                                            className={`px-4 py-2 text-sm border rounded-md transition-colors ${
-                                                                isSelected
-                                                                    ? 'bg-[#78080B] text-white font-medium'
-                                                                    : isMoreThan6Disabled
+                                                            className={`px-4 py-2 text-sm border rounded-md transition-colors ${isSelected
+                                                                ? 'bg-[#78080B] text-white font-medium'
+                                                                : isMoreThan6Disabled
                                                                     ? 'opacity-30 cursor-not-allowed bg-gray-100 text-gray-400 select-none'
                                                                     : 'cursor-pointer hover:bg-gray-100'
-                                                            }`}
+                                                                }`}
                                                         >
                                                             &gt;6
                                                         </div>
@@ -1091,13 +1089,13 @@ function BookingForm() {
                             <Calendar className="w-4 h-4" />
                             <span className="text-sm font-medium">My Booking</span>
                         </button>
-                        <button
+                        {/* <button
                             type="button"
                             className="flex items-center space-x-2 text-gray-600 hover:text-black cursor-pointer"
                         >
                             <CirclePlus className="w-4 h-4" />
                             <span className="text-sm font-medium">Flight Status</span>
-                        </button>
+                        </button> */}
                     </div>
                 </div>
             </div >

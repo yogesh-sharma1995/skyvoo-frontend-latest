@@ -124,8 +124,8 @@ export default function ReviewDetailsSkeleton() {
             </div>
 
             {/* Right Column (Sidebar - Fare Summary - 1 col) */}
-            <div className="hidden lg:block order-2 lg:order-2 lg:col-span-1">
-              <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-4 static lg:sticky lg:top-24 space-y-4">
+            <div className="hidden lg:block order-2 lg:order-2 lg:col-span-1 lg:sticky lg:top-20 lg:self-start">
+              <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-4 sticky top-20 space-y-4">
                 <h2 className="text-xl font-bold mb-5">
                   Fare Summary
                 </h2>
