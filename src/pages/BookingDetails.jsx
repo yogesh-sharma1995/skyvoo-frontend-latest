@@ -486,6 +486,7 @@ function BookingDetails() {
 
 
   const handleCancelSubmit = () => {
+    if (cancelMutation.isPending) return;
     setCancelError("");
     setCancelSuccess("");
 
@@ -2164,7 +2165,7 @@ function BookingDetails() {
         <div
           className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
           onClick={(e) => {
-            if (e.target === e.currentTarget && !cancelMutation.isLoading) setIsCancelModalOpen(false);
+            if (e.target === e.currentTarget && !cancelMutation.isPending) setIsCancelModalOpen(false);
           }}
         >
           <div
@@ -2177,7 +2178,7 @@ function BookingDetails() {
                 <h3 className="text-lg font-bold">Ticket Cancellation</h3>
               </div>
               <button
-                disabled={cancelMutation.isLoading}
+                disabled={cancelMutation.isPending}
                 onClick={() => setIsCancelModalOpen(false)}
                 className="text-white/80 hover:text-white transition cursor-pointer disabled:opacity-50"
               >
@@ -2205,7 +2206,7 @@ function BookingDetails() {
               <div className="flex gap-4 p-1.5 bg-slate-100 rounded-2xl border border-slate-200/60">
                 <button
                   type="button"
-                  disabled={cancelMutation.isLoading}
+                  disabled={cancelMutation.isPending}
                   onClick={() => setIsCompleteCancel(true)}
                   className={`flex-1 py-3 px-4 rounded-xl text-sm font-bold transition cursor-pointer text-center ${isCompleteCancel
                     ? 'bg-white text-slate-800 shadow-sm border border-slate-200/40'
@@ -2216,7 +2217,7 @@ function BookingDetails() {
                 </button>
                 <button
                   type="button"
-                  disabled={cancelMutation.isLoading}
+                  disabled={cancelMutation.isPending}
                   onClick={() => setIsCompleteCancel(false)}
                   className={`flex-1 py-3 px-4 rounded-xl text-sm font-bold transition cursor-pointer text-center ${!isCompleteCancel
                     ? 'bg-white text-slate-800 shadow-sm border border-slate-200/40'
@@ -2278,7 +2279,7 @@ function BookingDetails() {
                           <input
                             type="checkbox"
                             checked={isCompleteCancel ? true : isChecked}
-                            disabled={isCompleteCancel || cancelMutation.isLoading}
+                            disabled={isCompleteCancel || cancelMutation.isPending}
                             onChange={(e) => {
                               setSelectedSegments(prev => ({
                                 ...prev,
@@ -2321,7 +2322,7 @@ function BookingDetails() {
                               <div className="relative">
                                 <button
                                   type="button"
-                                  disabled={isCompleteCancel || !isChecked || cancelMutation.isLoading}
+                                  disabled={isCompleteCancel || !isChecked || cancelMutation.isPending}
                                   onClick={() => setOpenDropdownIdx(openDropdownIdx === tIdx ? null : tIdx)}
                                   className="w-full flex items-center justify-between px-3 py-2 border border-slate-200 rounded-xl text-xs bg-white hover:bg-slate-50 transition cursor-pointer disabled:opacity-75 disabled:bg-slate-50 font-bold text-slate-700 truncate"
                                   title={getButtonText()}
@@ -2382,7 +2383,7 @@ function BookingDetails() {
                       </div>
                       <textarea
                         rows={3}
-                        disabled={cancelMutation.isLoading}
+                        disabled={cancelMutation.isPending}
                         value={afRemarks}
                         onChange={(e) => {
                           setAfRemarks(e.target.value);
@@ -2406,7 +2407,7 @@ function BookingDetails() {
                       </label>
                       <div className="relative">
                         <select
-                          disabled={cancelMutation.isLoading}
+                          disabled={cancelMutation.isPending}
                           value={selectedCancelReason}
                           onChange={(e) => {
                             const val = e.target.value;
@@ -2436,7 +2437,7 @@ function BookingDetails() {
                         </label>
                         <textarea
                           rows={2}
-                          disabled={cancelMutation.isLoading}
+                          disabled={cancelMutation.isPending}
                           value={customRemarks}
                           onChange={(e) => {
                             setCustomRemarks(e.target.value);
@@ -2456,7 +2457,7 @@ function BookingDetails() {
             <div className="bg-slate-50 px-6 py-4 flex items-center justify-end gap-3 border-t border-slate-100 rounded-b-3xl">
               <button
                 type="button"
-                disabled={cancelMutation.isLoading}
+                disabled={cancelMutation.isPending}
                 onClick={() => setIsCancelModalOpen(false)}
                 className="px-5 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl text-sm font-semibold transition cursor-pointer disabled:opacity-50"
               >
@@ -2464,14 +2465,14 @@ function BookingDetails() {
               </button>
               <button
                 type="button"
-                disabled={cancelMutation.isLoading}
+                disabled={cancelMutation.isPending}
                 onClick={handleCancelSubmit}
-                className="px-5 py-2.5 bg-[#78080B] hover:bg-[#5a0608] text-white rounded-xl text-sm font-semibold transition cursor-pointer flex items-center gap-2 disabled:opacity-50 shadow-md shadow-[#78080B]/10 hover:shadow"
+                className="px-5 py-2.5 bg-[#78080B] hover:bg-[#5a0608] text-white rounded-xl text-sm font-semibold transition cursor-pointer flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shadow-md shadow-[#78080B]/10 hover:shadow"
               >
-                {cancelMutation.isLoading ? (
+                {cancelMutation.isPending ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    Cancelling...
+                    <span>Cancelling...</span>
                   </>
                 ) : (
                   'Cancel Ticket'

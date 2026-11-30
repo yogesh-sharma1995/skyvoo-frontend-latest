@@ -53,10 +53,7 @@ export default function FlightPriceDetailsModal({ flight, data, onClose }) {
             `${(item.Baggages?.[0]?.CheckedinBag || item.Baggages?.[0]?.CheckIn || "15 Kg").trim()} Check-in Baggage`,
         ],
 
-        flexibility: [
-            item.Refundable === false ? "Non-Refundable ticket" : "Refundable ticket",
-            "Date change allowed as per airline rules",
-        ],
+        flexibility: item?.Messages || [],
 
         seatsMeals: [
             "Chargeable Seats",
