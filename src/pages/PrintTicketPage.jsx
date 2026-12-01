@@ -18,7 +18,7 @@ export default function PrintTicketPage() {
   const transactionId = searchParams.get('TransactionId') || searchParams.get('FlightTransactionId') || searchParams.get('txId');
   const bookingId = searchParams.get('BookingId');
   const bookingStatus = searchParams.get('BookingStatus') || 'Confirmed';
-  const vendor = searchParams.get('Vendor') || 'FF';
+  const vendor = searchParams.get('Vendor') || (bookingId && bookingId.toUpperCase().startsWith('AMA') ? 'AF' : 'FF');
   const printType = searchParams.get('type') || searchParams.get('printTicketType') || 'All';
 
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);

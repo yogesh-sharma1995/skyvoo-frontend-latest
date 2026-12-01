@@ -290,6 +290,29 @@ export function mapBookingDetailToTicket(bookingData, loggedInUser = null, print
   const bookingTravellers = airInfo?.TravellerInfoList || bookingData.bookingTravellers || [];
   const gstInfo = parsedResponse?.GstInfo || bookingData.gstInfo || {};
 
+  // Detect Vendor (AF / Amadeus / AirFly vs FF / Fly2Flight)
+  const rawVendor = (
+    detail?.Vendor ||
+    detail?.vendor ||
+    bookingData?.Vendor ||
+    bookingData?.vendor ||
+    order?.Vendor ||
+    order?.vendor ||
+    detail?.VendorName ||
+    (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('Vendor') : '') ||
+    ''
+  ).toString().toUpperCase().trim();
+
+  const bookingIdStr = (
+    order?.BookingId ||
+    detail?.BookingId ||
+    bookingData?.BookingId ||
+    (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('BookingId') : '') ||
+    ''
+  ).toString().toUpperCase().trim();
+
+  const isAFVendor = rawVendor === 'AF' || rawVendor.includes('AMADEUS') || rawVendor.includes('AIRFLY') || bookingIdStr.startsWith('AMA');
+
   // Filter tripInfos based on printTicketType ("Onward" vs "Return" vs "All")
   if (printTicketType === 'Onward' && tripInfos.length > 0) {
     tripInfos = [tripInfos[0]];
@@ -1614,10 +1637,10 @@ export function mapBookingDetailToTicket(bookingData, loggedInUser = null, print
   };
 
   // ─── 5. Payment Details (Fare Summary) ──────────────────────────────────────
-  const fareDetail = airInfo?.TotalPriceInfo?.TotalFareDetail || airInfo?.TotalFareDetail;
-  const fC = fareDetail?.fC;
-  const afC = fareDetail?.afC;
-  const ssrpObj = afC?.SSRP;
+  const fareDetail = airInfo?.TotalPriceInfo?.TotalFareDetail || airInfo?.totalPriceInfo?.totalFareDetail || airInfo?.TotalFareDetail || airInfo?.totalFareDetail;
+  const fC = fareDetail?.fC || fareDetail?.fc;
+  const afC = fareDetail?.afC || fareDetail?.afc;
+  const ssrpObj = afC?.SSRP || afC?.ssrp;
 
   // Markups, Transaction Fee & Commission
   const retailerMarkup = Number(detail?.RetailerMarkup ?? tripInfos[0]?.RetailerMarkup ?? 0);
@@ -1626,8 +1649,8 @@ export function mapBookingDetailToTicket(bookingData, loggedInUser = null, print
   const commission = Number(detail?.Commission ?? 0);
 
   // Raw Base Fare & Taxes
-  const rawBaseFare = Number(fC?.BF ?? 0);
-  const rawTaxes = Number(fC?.TAF ?? 0);
+  const rawBaseFare = Number(fC?.BF ?? fC?.bf ?? 0);
+  const rawTaxes = Number(fC?.TAF ?? fC?.taf ?? 0);
   const totalAmountToBePay = rawBaseFare + rawTaxes;
 
   // Base Fare = Math.ceil(rawBaseFare + Math.ceil(skyvooMarkup))
@@ -1637,18 +1660,18 @@ export function mapBookingDetailToTicket(bookingData, loggedInUser = null, print
   const taxes = Math.ceil(rawTaxes + Math.ceil(retailerMarkup) + transactionFee);
 
   // Tax breakdown
-  const fuelSurcharge = Number(afC?.TAF?.YQ ?? 0);
-  const gst = Number(afC?.TAF?.AGST ?? 0);
-  const otherTaxes = Number(afC?.TAF?.OT ?? 0);
-  const managementFee = Number(afC?.TAF?.MF ?? 0);
-  const managementFeeTax = Number(afC?.TAF?.MFT ?? 0);
-  const carrierMiscFee = Number(afC?.TAF?.YR ?? 0);
+  const fuelSurcharge = Number(afC?.TAF?.YQ ?? afC?.taf?.yq ?? 0);
+  const gst = Number(afC?.TAF?.AGST ?? afC?.taf?.agst ?? 0);
+  const otherTaxes = Number(afC?.TAF?.OT ?? afC?.taf?.ot ?? 0);
+  const managementFee = Number(afC?.TAF?.MF ?? afC?.taf?.mf ?? 0);
+  const managementFeeTax = Number(afC?.TAF?.MFT ?? afC?.taf?.mft ?? 0);
+  const carrierMiscFee = Number(afC?.TAF?.YR ?? afC?.taf?.yr ?? 0);
 
   // Calculate Baggage, Meal, Seat SSR total
-  let seatTotal = (ssrpObj && typeof ssrpObj === 'object') ? Number(ssrpObj?.SP ?? 0) : 0;
-  let baggageTotal = (ssrpObj && typeof ssrpObj === 'object') ? Number(ssrpObj?.BP ?? 0) : 0;
-  let mealTotal = (ssrpObj && typeof ssrpObj === 'object') ? Number(ssrpObj?.MP ?? 0) : 0;
-  let totalBaggageMealSeatAmount = Number(fC?.SSRP ?? (seatTotal + baggageTotal + mealTotal)) || 0;
+  let seatTotal = (ssrpObj && typeof ssrpObj === 'object') ? Number(ssrpObj?.SP ?? ssrpObj?.sp ?? 0) : 0;
+  let baggageTotal = (ssrpObj && typeof ssrpObj === 'object') ? Number(ssrpObj?.BP ?? ssrpObj?.bp ?? 0) : 0;
+  let mealTotal = (ssrpObj && typeof ssrpObj === 'object') ? Number(ssrpObj?.MP ?? ssrpObj?.mp ?? 0) : 0;
+  let totalBaggageMealSeatAmount = Number(fC?.SSRP ?? fC?.ssrp ?? (seatTotal + baggageTotal + mealTotal)) || 0;
 
   if (totalBaggageMealSeatAmount === 0) {
     bookingTravellers.forEach((trav) => {
@@ -1680,7 +1703,9 @@ export function mapBookingDetailToTicket(bookingData, loggedInUser = null, print
   }
 
   // Multi-trip / Round trip breakdown
-  const isRoundTripBooking = (printTicketType === 'All' || !printTicketType) && (tripInfos?.length ?? 0) > 1;
+  // If it's an AF (Amadeus/AirFly) booking, round trip fare is provided in TotalPriceInfo.TotalFareDetail
+  // and should be displayed as a single fare summary (like special round trip), without splitting into onward & return.
+  const isRoundTripBooking = !isAFVendor && (printTicketType === 'All' || !printTicketType) && (tripInfos?.length ?? 0) > 1;
   const onwardTripInfo = tripInfos?.[0];
   const returnTripInfo = isRoundTripBooking ? tripInfos?.[1] : null;
 

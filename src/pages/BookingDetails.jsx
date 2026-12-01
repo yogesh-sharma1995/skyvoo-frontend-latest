@@ -323,6 +323,37 @@ function BookingDetails() {
   const bookingTravellers = React.useMemo(() => airInfo?.TravellerInfoList ?? [], [airInfo]);
   const gstInfo = parsedResponse?.GstInfo || parsedResponse?.gstInfo || detail?.GstInfo || detail?.gstInfo;
 
+  const detectedVendor = React.useMemo(() => {
+    return (
+      detail?.Vendor ||
+      payload?.Vendor ||
+      order?.Vendor ||
+      order?.vendor ||
+      detail?.VendorName ||
+      (new URLSearchParams(location.search)).get('Vendor') ||
+      ""
+    ).toString().toUpperCase().trim();
+  }, [detail, payload, order, location.search]);
+
+  const bookingIdStr = React.useMemo(() => {
+    return (
+      order?.BookingId ||
+      detail?.BookingId ||
+      payload?.BookingId ||
+      (new URLSearchParams(location.search)).get('BookingId') ||
+      ""
+    ).toString().toUpperCase().trim();
+  }, [order, detail, payload, location.search]);
+
+  const isAFVendor = React.useMemo(() => {
+    return (
+      detectedVendor === "AF" ||
+      detectedVendor.includes("AMADEUS") ||
+      detectedVendor.includes("AIRFLY") ||
+      bookingIdStr.startsWith("AMA")
+    );
+  }, [detectedVendor, bookingIdStr]);
+
   // Sync state for cancellation and reschedule selection when data is loaded
   useEffect(() => {
     if (tripInfos.length > 0 && bookingTravellers.length > 0) {
@@ -489,9 +520,6 @@ function BookingDetails() {
     if (cancelMutation.isPending) return;
     setCancelError("");
     setCancelSuccess("");
-
-    const detectedVendor = (detail?.Vendor || payload?.Vendor || "").toString().toUpperCase().trim();
-    const isAFVendor = detectedVendor === "AF";
 
     let cancelCode = "";
     let cancelType = 0;
@@ -896,7 +924,7 @@ function BookingDetails() {
                       const txId = payload?.TransactionId || detail?.TransactionId || '';
                       const bId = order?.BookingId || detail?.BookingId || payload?.BookingId || '';
                       const bStatus = payload?.BookingStatus || detail?.BookingStatus || 'Confirmed';
-                      const v = detail?.Vendor || payload?.Vendor || 'FF';
+                      const v = detail?.Vendor || payload?.Vendor || (isAFVendor ? 'AF' : 'FF');
                       const url = `/print-ticket?TransactionId=${encodeURIComponent(txId)}&BookingId=${encodeURIComponent(bId)}&BookingStatus=${encodeURIComponent(bStatus)}&Vendor=${encodeURIComponent(v)}`;
                       window.open(url, '_blank');
                     }}
@@ -1701,10 +1729,10 @@ function BookingDetails() {
 
             {/* Fare Breakdown Card */}
             {(() => {
-              const fareDetail = airInfo?.TotalPriceInfo?.TotalFareDetail;
-              const fC = fareDetail?.fC;
-              const afC = fareDetail?.afC;
-              const ssrp = afC?.SSRP;
+              const fareDetail = airInfo?.TotalPriceInfo?.TotalFareDetail || airInfo?.totalPriceInfo?.totalFareDetail || airInfo?.TotalFareDetail || airInfo?.totalFareDetail;
+              const fC = fareDetail?.fC || fareDetail?.fc;
+              const afC = fareDetail?.afC || fareDetail?.afc;
+              const ssrp = afC?.SSRP || afC?.ssrp;
 
               // Markups & Transaction Fee
               const retailerMarkup = Number(detail?.RetailerMarkup ?? tripInfos[0]?.RetailerMarkup ?? 0);
@@ -1713,8 +1741,8 @@ function BookingDetails() {
               const commission = Number(detail?.Commission ?? 0);
 
               // Raw Base Fare & Taxes
-              const rawBaseFare = Number(fC?.BF ?? 0);
-              const rawTaxes = Number(fC?.TAF ?? 0);
+              const rawBaseFare = Number(fC?.BF ?? fC?.bf ?? 0);
+              const rawTaxes = Number(fC?.TAF ?? fC?.taf ?? 0);
               const totalAmountToBePay = rawBaseFare + rawTaxes;
 
               // Base Fare = Math.ceil(rawBaseFare + Math.ceil(skyvooMarkup))
@@ -1724,12 +1752,12 @@ function BookingDetails() {
               const taxes = Math.ceil(rawTaxes + Math.ceil(retailerMarkup) + transactionFee);
 
               // Tax breakdown
-              const fuelSurcharge = Number(afC?.TAF?.YQ ?? 0);
-              const gst = Number(afC?.TAF?.AGST ?? 0);
-              const otherTaxes = Number(afC?.TAF?.OT ?? 0);
-              const managementFee = Number(afC?.TAF?.MF ?? 0);
-              const managementFeeTax = Number(afC?.TAF?.MFT ?? 0);
-              const carrierMiscFee = Number(afC?.TAF?.YR ?? 0);
+              const fuelSurcharge = Number(afC?.TAF?.YQ ?? afC?.taf?.yq ?? 0);
+              const gst = Number(afC?.TAF?.AGST ?? afC?.taf?.agst ?? 0);
+              const otherTaxes = Number(afC?.TAF?.OT ?? afC?.taf?.ot ?? 0);
+              const managementFee = Number(afC?.TAF?.MF ?? afC?.taf?.mf ?? 0);
+              const managementFeeTax = Number(afC?.TAF?.MFT ?? afC?.taf?.mft ?? 0);
+              const carrierMiscFee = Number(afC?.TAF?.YR ?? afC?.taf?.yr ?? 0);
 
               // SSR (Seats, Baggage, Meals)
               let seatTotal = Number(ssrp?.SP ?? 0);
@@ -1767,7 +1795,9 @@ function BookingDetails() {
               }
 
               // Multi-trip / Round trip breakdown
-              const isRoundTripBooking = (tripInfos?.length ?? 0) > 1;
+              // For AF (Amadeus/AirFly) bookings, round trip fare is provided in TotalPriceInfo.TotalFareDetail
+              // and should be displayed as a single fare summary (like special round trip), without splitting into onward & return.
+              const isRoundTripBooking = !isAFVendor && (tripInfos?.length ?? 0) > 1;
               const onwardTrip = tripInfos?.[0];
               const returnTrip = isRoundTripBooking ? tripInfos?.[1] : null;
 
@@ -2367,9 +2397,6 @@ function BookingDetails() {
 
               {/* Cancellation Reason: AF vs FF Vendor */}
               {(() => {
-                const detectedVendor = (detail?.Vendor || payload?.Vendor || "").toString().toUpperCase().trim();
-                const isAFVendor = detectedVendor === "AF";
-
                 if (isAFVendor) {
                   return (
                     <div className="space-y-2">
