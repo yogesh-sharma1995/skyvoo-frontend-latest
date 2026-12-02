@@ -1050,6 +1050,24 @@ export default function ReviewDetails() {
       });
     });
 
+    const isLegReturnFlag = (l) => Boolean(
+      l?.isRs === true || l?.isRs === "true" || l?.isRs === 1 || l?.isRs === "1" ||
+      l?.IsRs === true || l?.IsRs === "true" || l?.IsRs === 1 || l?.IsRs === "1" ||
+      l?.isReturn === true || l?.isReturn === "true" || l?.isReturn === 1 || l?.isReturn === "1" ||
+      l?.IsReturn === true || l?.IsReturn === "true" || l?.IsReturn === 1 || l?.IsReturn === "1" ||
+      l?.tripId === 1 || l?.tripId === "1" ||
+      l?.TripId === 1 || l?.TripId === "1" ||
+      l?.Trip_Id === 1 || l?.Trip_Id === "1" ||
+      Number(l?.TripType) === 1 || Number(l?.tripType) === 1
+    );
+
+    const searchDestCode = (
+      bookingData?.destination ||
+      bookingData?.outboundFlight?.AirlineArrival?.code ||
+      searchParams.get("destination") ||
+      ""
+    ).toString().trim().toUpperCase();
+
     return tripList.flatMap((trip, tripIdx) => {
       const tripFlightId =
         trip?.FlightId ||
@@ -1074,27 +1092,55 @@ export default function ReviewDetails() {
           AirlineName: trip?.AirlineName,
           AirlineCode: trip?.AirlineCode,
           FlightNo: trip?.FlightNo,
-          tripIndex: tripIdx,
+          tripIndex: tripIdx > 0 ? 1 : 0,
           legIndex: 0,
         }];
       }
-      return legs.map((leg, lIdx) => ({
-        ...leg,
-        legIndex: lIdx,
-        tripIndex: tripIdx,
-        FlightId: leg?.FlightId || leg?.flightId || leg?.SegmentId || leg?.segmentId || tripFlightId,
-        FlightKey: leg?.FlightKey || leg?.FlightKeys || tripFlightKey,
-        AirlineDeparture: leg?.AirlineDeparture || trip?.AirlineDeparture,
-        AirlineArrival: leg?.AirlineArrival || trip?.AirlineArrival,
-        DepartureDate: leg?.DepartureDate || trip?.DepartureDate,
-        DepartureTime: leg?.DepartureTime || trip?.DepartureTime,
-        ArrivalTime: leg?.ArrivalTime || trip?.ArrivalTime,
-        AirlineName: leg?.AirlineName || trip?.AirlineName,
-        AirlineCode: leg?.AirlineCode || trip?.AirlineCode,
-        FlightNo: leg?.FlightNo || trip?.FlightNo,
-      }));
+
+      // Detect turnaround index when TripInfo has a single entry containing both onward & return legs
+      const hasExplicitReturnFlag = legs.some(isLegReturnFlag);
+      let turnaroundLegIdx = -1;
+      if (tripList.length === 1 && legs.length >= 2 && !hasExplicitReturnFlag) {
+        const firstDepCode = (legs[0]?.AirlineDeparture?.code || legs[0]?.AirlineDeparture?.cityCode || "").toString().trim().toUpperCase();
+        const lastArrCode = (legs[legs.length - 1]?.AirlineArrival?.code || legs[legs.length - 1]?.AirlineArrival?.cityCode || "").toString().trim().toUpperCase();
+        if (firstDepCode && lastArrCode && firstDepCode === lastArrCode) {
+          if (searchDestCode && searchDestCode !== firstDepCode) {
+            turnaroundLegIdx = legs.findIndex((l) => {
+              const arrC = (l?.AirlineArrival?.code || l?.AirlineArrival?.cityCode || "").toString().trim().toUpperCase();
+              return arrC === searchDestCode;
+            });
+          }
+          if (turnaroundLegIdx === -1) {
+            turnaroundLegIdx = Math.floor(legs.length / 2) - 1;
+          }
+        }
+      }
+
+      return legs.map((leg, lIdx) => {
+        const effectiveTripIndex = tripIdx > 0
+          ? 1
+          : (hasExplicitReturnFlag
+            ? (isLegReturnFlag(leg) ? 1 : 0)
+            : (turnaroundLegIdx >= 0 && lIdx > turnaroundLegIdx ? 1 : 0));
+
+        return {
+          ...leg,
+          legIndex: lIdx,
+          tripIndex: effectiveTripIndex,
+          FlightId: leg?.FlightId || leg?.flightId || leg?.SegmentId || leg?.segmentId || tripFlightId,
+          FlightKey: leg?.FlightKey || leg?.FlightKeys || tripFlightKey,
+          AirlineDeparture: leg?.AirlineDeparture || trip?.AirlineDeparture,
+          AirlineArrival: leg?.AirlineArrival || trip?.AirlineArrival,
+          DepartureDate: leg?.DepartureDate || trip?.DepartureDate,
+          DepartureTime: leg?.DepartureTime || trip?.DepartureTime,
+          ArrivalTime: leg?.ArrivalTime || trip?.ArrivalTime,
+          AirlineName: leg?.AirlineName || trip?.AirlineName,
+          AirlineCode: leg?.AirlineCode || trip?.AirlineCode,
+          FlightNo: leg?.FlightNo || trip?.FlightNo,
+        };
+      });
     });
-  }, [fareReviewData, FlightId]);
+  }, [fareReviewData, FlightId, searchParams]);
 
   const handleSelectSeatModal = (initialSegIdx = 0) => {
     if (!isSeatAllowed) return;
@@ -1129,9 +1175,7 @@ export default function ReviewDetails() {
       stops: targetSegment.Stops ?? null,
     } : flightSummary;
 
-    // Filter only this segment's seats to pass into bookingStore
-    const currentSegSeats = (selectedSeatDetails || [])
-      .filter((s) => (s.segmentIndex !== undefined ? Number(s.segmentIndex) : 0) === segIdx);
+    const allSelectedSeats = (selectedSeatDetails || []).map((s) => s.number || s.SeatNo || s.code).filter(Boolean);
 
     bookingStore.set({
       passengers: travellers,
@@ -1143,8 +1187,8 @@ export default function ReviewDetails() {
       flightId: targetSegment?.FlightId || FlightId || fareReviewData?.TripInfo?.[0]?.FlightId,
       flightSummary: segFlightSummary,
       flightSegments: targetSegment ? [targetSegment] : (allFlightSegments.length > 0 ? [allFlightSegments[0]] : []),
-      selectedSeats: currentSegSeats.map((s) => s.number || s.SeatNo || s.code).filter(Boolean),
-      selectedSeatDetails: currentSegSeats,
+      selectedSeats: allSelectedSeats,
+      selectedSeatDetails: selectedSeatDetails || [],
     });
     setTargetSeatSegmentIndex(segIdx);
     setIsFlightSeatMap(true);
@@ -1576,13 +1620,16 @@ const getMealKey = (m) => {
       return isFemale ? "MS" : "MR";
     };
 
-    // Get seat details from bookingStore (set in handleSeatsContinue)
-    const storedSeatDetails = bookingStore.get().selectedSeatDetails ?? [];
+    // Get seat details from component state (all segments), falling back to bookingStore if needed
+    const storeSeatDetails = bookingStore.get().selectedSeatDetails ?? [];
+    const storedSeatDetails = (Array.isArray(selectedSeatDetails) && selectedSeatDetails.length > 0)
+      ? selectedSeatDetails
+      : storeSeatDetails;
 
     // Group storedSeatDetails by segmentIndex
     const seatsBySegment = {};
     storedSeatDetails.forEach((seat) => {
-      const segIdx = seat.segmentIndex !== undefined ? Number(seat.segmentIndex) : "0";
+      const segIdx = seat.segmentIndex !== undefined ? Number(seat.segmentIndex) : 0;
       if (!seatsBySegment[segIdx]) seatsBySegment[segIdx] = [];
       seatsBySegment[segIdx].push(seat);
     });
@@ -1693,12 +1740,12 @@ const getMealKey = (m) => {
 
         // Find all seats selected for this passenger across all flight segments
         let paxSeats = [];
-        const segmentIndices = Object.keys(seatsBySegment);
-        if (segmentIndices.length > 0) {
+        const segmentIndices = Object.keys(seatsBySegment).sort((a, b) => Number(a) - Number(b));
+        if (segmentIndices.length > 0 && globalPaxIndex !== -1) {
           segmentIndices.forEach((segIdx) => {
             const segList = seatsBySegment[segIdx] || [];
             const matchingSeat = segList.find(
-              (s) => Number(s.paxIndex) === globalPaxIndex
+              (s) => (s.paxIndex !== undefined ? Number(s.paxIndex) : 0) === globalPaxIndex
             );
             if (matchingSeat) {
               paxSeats.push(matchingSeat);
@@ -1714,11 +1761,12 @@ const getMealKey = (m) => {
           const seatCode = raw.Key ?? raw.SSRKey ?? seatObj.SSRKey ?? seatObj.Key ?? seatNum ?? "";
           const segIdx = seatObj.segmentIndex !== undefined ? Number(seatObj.segmentIndex) : 0;
           const targetSeg = allFlightSegments[segIdx];
-          
-          const tripType = targetSeg?.tripIndex !== undefined
+
+          const rawTripType = targetSeg?.tripIndex !== undefined
             ? targetSeg.tripIndex
             : (raw.TripType !== undefined ? raw.TripType : 0);
-          const isReturnSeat = Number(tripType) === 1 || Number(tripType) > 0;
+          const isReturnSeat = Number(rawTripType) > 0;
+          const tripType = isReturnSeat ? 1 : 0;
 
           const returnTripObj = fareReviewData?.TripInfo?.[1];
           const returnTripFlightId =
@@ -1747,6 +1795,11 @@ const getMealKey = (m) => {
               (raw.SegmentId && String(raw.SegmentId) !== String(outboundTripFlightId) ? raw.SegmentId : null) ||
               targetSeg?.SegmentId ||
               returnTripFlightId ||
+              targetSeg?.FlightId ||
+              targetSeg?.flightId ||
+              seatObj.FlightId ||
+              raw.FlightId ||
+              outboundTripFlightId ||
               0;
           } else {
             segFlightId =
@@ -1765,7 +1818,7 @@ const getMealKey = (m) => {
           return {
             Key: String(segFlightId),
             Code: seatCode,
-            TripType: Number(tripType) || 0,
+            TripType: tripType,
             Amount: Number(raw.Amount ?? raw.Total_Amount ?? seatObj.price ?? 0),
             Description: raw.SeatClass ?? seatObj.classType ?? seatNum ?? "Seat",
             ...(raw.IsEmdRequired && { IsEmdRequired: true }),
