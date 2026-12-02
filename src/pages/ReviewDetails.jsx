@@ -1609,6 +1609,8 @@ const getMealKey = (m) => {
   // ─── Flight Booking Payload Builder ─────────────────────────────────────────
   const getBookingPayload = (customPgTxnId = null) => {
     const list = [];
+    const vendor = fareReviewData?.TripInfo?.[0]?.Vendor ?? fareReviewData?.Vendor ?? "";
+    const isAFVendor = String(vendor).trim().toUpperCase() === "AF";
     const mapPaxType = (key) =>
       key === "Adults" ? "ADULT" : key === "Childs" ? "CHILD" : "INFANT";
     const mapTitle = (gender, paxType) => {
@@ -1815,8 +1817,28 @@ const getMealKey = (m) => {
               0;
           }
 
+          const depCode = (
+            targetSeg?.AirlineDeparture?.code ||
+            targetSeg?.AirlineDeparture?.cityCode ||
+            targetSeg?.DepartureAirportCode ||
+            seatObj?.depCode ||
+            ""
+          ).toString().trim().toUpperCase();
+          const arrCode = (
+            targetSeg?.AirlineArrival?.code ||
+            targetSeg?.AirlineArrival?.cityCode ||
+            targetSeg?.ArrivalAirportCode ||
+            seatObj?.arrCode ||
+            ""
+          ).toString().trim().toUpperCase();
+          const segSector = (depCode && arrCode)
+            ? `${depCode}-${arrCode}`
+            : (raw?.Sector ? String(raw.Sector).replace(/\s+/g, "").replace("→", "-").toUpperCase() : "");
+
+          const seatKey = isAFVendor && segSector ? segSector : String(segFlightId);
+
           return {
-            Key: String(segFlightId),
+            Key: seatKey,
             Code: seatCode,
             TripType: tripType,
             Amount: Number(raw.Amount ?? raw.Total_Amount ?? seatObj.price ?? 0),
@@ -1879,7 +1901,6 @@ const getMealKey = (m) => {
     const bookingKey = fareReviewData?.BookingKey ?? "";
     const flightKeys = fareReviewData?.FlightKeyList ?? [];
     const travelType = bookingStore.get().travelType ?? (isIntl ? 1 : 0);
-    const vendor = fareReviewData?.TripInfo?.[0]?.Vendor ?? fareReviewData?.Vendor ?? "";
     const pgTxnId = customPgTxnId || bookingStore.get().pgTransactionId || bookingStore.get().PGTransactionId;
 
     const hasGstInfo =
